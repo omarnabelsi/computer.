@@ -1,4 +1,3 @@
-from django.contrib.postgres.fields import ArrayField
 from django.db import models
 
 from apps.cart.models import Cart
@@ -35,7 +34,7 @@ class OrderItem(models.Model):
     product_name = models.CharField(max_length=180)
     unit_price = models.DecimalField(max_digits=10, decimal_places=2)
     quantity = models.PositiveIntegerField()
-    compatibility_snapshot = ArrayField(models.CharField(max_length=50), default=list, blank=True)
+    compatibility_snapshot = models.JSONField(default=list, blank=True)
 
     class Meta:
         ordering = ["id"]
