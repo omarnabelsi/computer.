@@ -7,6 +7,10 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import { api, unwrapApi } from "@/lib/api";
 import { Address, AuthUser, Order, Paginated } from "@/types";
 
+function toArrayResponse<T>(payload: T[] | Paginated<T>) {
+  return Array.isArray(payload) ? payload : payload.results;
+}
+
 export default function DashboardPage() {
   const queryClient = useQueryClient();
   const [addressForm, setAddressForm] = useState({
@@ -32,7 +36,8 @@ export default function DashboardPage() {
     queryKey: ["addresses"],
     queryFn: async () => {
       const response = await api.get("/auth/addresses/");
-      return unwrapApi<Address[]>(response.data);
+      const data = unwrapApi<Address[] | Paginated<Address>>(response.data);
+      return toArrayResponse(data);
     },
   });
 

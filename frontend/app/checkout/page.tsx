@@ -6,7 +6,11 @@ import { useRouter } from "next/navigation";
 
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { api, unwrapApi } from "@/lib/api";
-import { Address, Cart } from "@/types";
+import { Address, Cart, Paginated } from "@/types";
+
+function toArrayResponse<T>(payload: T[] | Paginated<T>) {
+  return Array.isArray(payload) ? payload : payload.results;
+}
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -24,7 +28,8 @@ export default function CheckoutPage() {
     queryKey: ["addresses"],
     queryFn: async () => {
       const response = await api.get("/auth/addresses/");
-      return unwrapApi<Address[]>(response.data);
+      const data = unwrapApi<Address[] | Paginated<Address>>(response.data);
+      return toArrayResponse(data);
     },
   });
 
