@@ -1,5 +1,5 @@
 from rest_framework import permissions, status
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -7,14 +7,14 @@ from apps.products.models import Product
 
 from .models import CartItem
 from .serializers import AddCartItemSerializer, CartSerializer, UpdateCartItemSerializer
-from .services import get_or_create_active_cart
+from .services import get_active_cart_with_items, get_or_create_active_cart
 
 
 class CurrentCartAPIView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
-        cart = get_or_create_active_cart(request.user)
+        cart = get_active_cart_with_items(request.user)
         serializer = CartSerializer(cart)
         return Response(serializer.data)
 
@@ -29,7 +29,7 @@ class AddToCartAPIView(APIView):
         cart = get_or_create_active_cart(request.user)
         product = Product.objects.filter(id=serializer.validated_data["product_id"], is_active=True).first()
         if not product:
-            raise ValidationError({"product_id": ["Product not found."]})
+            raise NotFound("Product not found.")
 
         quantity = serializer.validated_data["quantity"]
         cart_item, _ = CartItem.objects.get_or_create(cart=cart, product=product, defaults={"quantity": 0})
@@ -39,7 +39,7 @@ class AddToCartAPIView(APIView):
 
         cart_item.quantity = target_qty
         cart_item.save(update_fields=["quantity"])
-        return Response(CartSerializer(cart).data, status=status.HTTP_200_OK)
+        return Response(CartSerializer(get_active_cart_with_items(request.user)).data, status=status.HTTP_200_OK)
 
 
 class UpdateCartItemAPIView(APIView):
@@ -52,7 +52,7 @@ class UpdateCartItemAPIView(APIView):
         cart = get_or_create_active_cart(request.user)
         item = CartItem.objects.filter(id=item_id, cart=cart).select_related("product").first()
         if not item:
-            raise ValidationError({"item_id": ["Cart item not found."]})
+            raise NotFound("Cart item not found.")
 
         quantity = serializer.validated_data["quantity"]
         if quantity > item.product.stock:
@@ -60,7 +60,7 @@ class UpdateCartItemAPIView(APIView):
 
         item.quantity = quantity
         item.save(update_fields=["quantity"])
-        return Response(CartSerializer(cart).data)
+        return Response(CartSerializer(get_active_cart_with_items(request.user)).data)
 
 
 class RemoveCartItemAPIView(APIView):
@@ -70,7 +70,7 @@ class RemoveCartItemAPIView(APIView):
         cart = get_or_create_active_cart(request.user)
         item = CartItem.objects.filter(id=item_id, cart=cart).first()
         if not item:
-            raise ValidationError({"item_id": ["Cart item not found."]})
+            raise NotFound("Cart item not found.")
 
         item.delete()
-        return Response(CartSerializer(cart).data)
+        return Response(CartSerializer(get_active_cart_with_items(request.user)).data)

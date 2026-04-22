@@ -1,4 +1,4 @@
-import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
+import axios, { AxiosError, AxiosHeaders, InternalAxiosRequestConfig } from "axios";
 
 import { clearAuth, getAccessToken, getRefreshToken, setAccessToken } from "@/lib/auth";
 import { ApiEnvelope } from "@/types";
@@ -9,20 +9,48 @@ interface RetryConfig extends InternalAxiosRequestConfig {
   _retry?: boolean;
 }
 
+interface QueueItem {
+  resolve: (value: unknown) => void;
+  reject: (reason?: unknown) => void;
+  request: RetryConfig;
+}
+
 export const api = axios.create({
   baseURL: API_BASE,
 });
 
+function withAuthorizationHeader(config: RetryConfig, token: string) {
+  if (!config.headers) {
+    config.headers = new AxiosHeaders();
+  } else if (!(config.headers instanceof AxiosHeaders)) {
+    config.headers = new AxiosHeaders(config.headers);
+  }
+  config.headers.set("Authorization", `Bearer ${token}`);
+}
+
 api.interceptors.request.use((config) => {
   const token = getAccessToken();
   if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+    withAuthorizationHeader(config as RetryConfig, token);
   }
   return config;
 });
 
 let isRefreshing = false;
-let waitingQueue: Array<(token: string) => void> = [];
+let waitingQueue: QueueItem[] = [];
+
+function resolveWaitingQueue(token: string) {
+  waitingQueue.forEach(({ resolve, request }) => {
+    withAuthorizationHeader(request, token);
+    resolve(api(request));
+  });
+  waitingQueue = [];
+}
+
+function rejectWaitingQueue(error: unknown) {
+  waitingQueue.forEach(({ reject }) => reject(error));
+  waitingQueue = [];
+}
 
 api.interceptors.response.use(
   (response) => response,
@@ -42,14 +70,8 @@ api.interceptors.response.use(
 
     if (isRefreshing) {
       return new Promise((resolve, reject) => {
-        waitingQueue.push((token: string) => {
-          if (!originalRequest.headers) {
-            originalRequest.headers = {};
-          }
-          originalRequest.headers.Authorization = `Bearer ${token}`;
-          resolve(api(originalRequest));
-        });
-      }).catch(reject);
+        waitingQueue.push({ resolve, reject, request: originalRequest });
+      });
     }
 
     originalRequest._retry = true;
@@ -62,16 +84,11 @@ api.interceptors.response.use(
       const newAccess = refreshResponse.data.data.access;
       setAccessToken(newAccess);
 
-      waitingQueue.forEach((cb) => cb(newAccess));
-      waitingQueue = [];
-
-      if (!originalRequest.headers) {
-        originalRequest.headers = {};
-      }
-      originalRequest.headers.Authorization = `Bearer ${newAccess}`;
+      resolveWaitingQueue(newAccess);
+      withAuthorizationHeader(originalRequest, newAccess);
       return api(originalRequest);
     } catch (refreshError) {
-      waitingQueue = [];
+      rejectWaitingQueue(refreshError);
       clearAuth();
       return Promise.reject(refreshError);
     } finally {

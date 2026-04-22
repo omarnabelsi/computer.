@@ -25,7 +25,8 @@ def checkout_cart(*, user, address_id=None):
         if not address:
             raise ValidationError({"address_id": ["Address not found."]})
         shipping_full_text = ", ".join(
-            [
+            part
+            for part in [
                 address.line1,
                 address.line2,
                 address.city,
@@ -33,7 +34,8 @@ def checkout_cart(*, user, address_id=None):
                 address.postal_code,
                 address.country,
             ]
-        ).replace(", ,", ",")
+            if part
+        )
 
     product_ids = [item.product_id for item in items]
     locked_products = {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 
 import { isAuthenticated } from "@/lib/auth";
@@ -34,14 +35,29 @@ export default function ProductDetailPage() {
   });
 
   const product = productQuery.data;
+  const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api";
+  const apiOrigin = apiBase.replace(/\/api\/?$/, "");
+  const imageSrc = product?.image
+    ? product.image.startsWith("http")
+      ? product.image
+      : `${apiOrigin}${product.image.startsWith("/") ? "" : "/"}${product.image}`
+    : null;
 
-  if (!product) {
+  if (productQuery.isLoading) {
     return <div className="p-6">Loading product...</div>;
+  }
+
+  if (productQuery.isError || !product) {
+    return <div className="p-6">Product not found or unavailable.</div>;
   }
 
   return (
     <section className="grid gap-6 rounded-3xl border border-ink/10 bg-white p-6 shadow-card md:grid-cols-2">
-      <div className="h-[320px] rounded-2xl bg-gradient-to-br from-cyanpop/15 to-amberpop/20" />
+      <div className="relative h-[320px] overflow-hidden rounded-2xl bg-gradient-to-br from-cyanpop/15 to-amberpop/20">
+        {imageSrc ? (
+          <Image src={imageSrc} alt={product.name} fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover" />
+        ) : null}
+      </div>
       <div>
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-cyanpop">{product.category.name}</p>
         <h1 className="mt-2 font-display text-4xl font-black text-ink">{product.name}</h1>

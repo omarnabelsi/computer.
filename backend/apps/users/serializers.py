@@ -23,8 +23,8 @@ class RegisterSerializer(serializers.ModelSerializer):
 class UserProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = CustomUser
-        fields = ["id", "email", "username", "full_name", "phone"]
-        read_only_fields = ["id", "email"]
+        fields = ["id", "email", "username", "full_name", "phone", "is_staff"]
+        read_only_fields = ["id", "email", "is_staff"]
 
 
 class AddressSerializer(serializers.ModelSerializer):
@@ -59,5 +59,6 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
             "email": self.user.email,
             "username": self.user.username,
             "full_name": self.user.full_name,
+            "is_staff": self.user.is_staff,
         }
         return data

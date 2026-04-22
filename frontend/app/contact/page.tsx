@@ -12,12 +12,19 @@ export default function ContactPage() {
     message: "",
   });
   const [success, setSuccess] = useState(false);
+  const [error, setError] = useState("");
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    await api.post("/contact/", form);
-    setSuccess(true);
-    setForm({ name: "", email: "", subject: "", message: "" });
+    setError("");
+    setSuccess(false);
+    try {
+      await api.post("/contact/", form);
+      setSuccess(true);
+      setForm({ name: "", email: "", subject: "", message: "" });
+    } catch {
+      setError("Unable to send your message right now. Please try again.");
+    }
   };
 
   return (
@@ -32,6 +39,7 @@ export default function ContactPage() {
         <button type="submit" className="rounded-lg bg-coral px-5 py-2 font-bold text-white">Send Message</button>
       </form>
       {success && <p className="mt-3 text-sm font-semibold text-emerald-600">Message sent successfully.</p>}
+      {error && <p className="mt-3 text-sm font-semibold text-red-600">{error}</p>}
     </section>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 
 import { isAuthenticated } from "@/lib/auth";
@@ -11,6 +12,13 @@ import { Product } from "@/types";
 export default function ProductCard({ product }: { product: Product }) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api";
+  const apiOrigin = apiBase.replace(/\/api\/?$/, "");
+  const imageSrc = product.image
+    ? product.image.startsWith("http")
+      ? product.image
+      : `${apiOrigin}${product.image.startsWith("/") ? "" : "/"}${product.image}`
+    : null;
 
   const addMutation = useMutation({
     mutationFn: async () => {
@@ -35,7 +43,13 @@ export default function ProductCard({ product }: { product: Product }) {
 
   return (
     <article className="animate-rise rounded-2xl border border-ink/10 bg-white p-4 shadow-card">
-      <div className="mb-3 h-40 rounded-xl bg-gradient-to-br from-cyanpop/10 via-white to-amberpop/20" />
+      <div className="mb-3 h-40 overflow-hidden rounded-xl bg-gradient-to-br from-cyanpop/10 via-white to-amberpop/20">
+        {imageSrc ? (
+          <div className="relative h-full w-full">
+            <Image src={imageSrc} alt={product.name} fill sizes="(max-width: 768px) 100vw, 30vw" className="object-cover" />
+          </div>
+        ) : null}
+      </div>
       <p className="text-xs font-bold uppercase tracking-wide text-cyanpop">{product.category.name}</p>
       <h3 className="mt-1 font-display text-xl font-bold text-ink">{product.name}</h3>
       <p className="mt-2 line-clamp-2 text-sm text-ink/70">{product.description}</p>

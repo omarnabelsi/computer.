@@ -16,7 +16,8 @@ const links = [
 export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { ready, authenticated } = useAuth();
+  const { ready, authenticated, user } = useAuth();
+  const adminUrl = process.env.NEXT_PUBLIC_ADMIN_URL || "http://127.0.0.1:8000/admin/";
 
   const handleLogout = () => {
     clearAuth();
@@ -49,6 +50,14 @@ export default function Navbar() {
             <Link href="/dashboard" className="rounded-full bg-cyanpop px-3 py-1.5 text-sm font-semibold text-white">
               Dashboard
             </Link>
+          )}
+          {ready && authenticated && user?.is_staff && (
+            <a
+              href={adminUrl}
+              className="rounded-full border border-ink/20 bg-white px-3 py-1.5 text-sm font-semibold text-ink"
+            >
+              Admin
+            </a>
           )}
           {ready && !authenticated && (
             <Link href="/login" className="rounded-full bg-coral px-3 py-1.5 text-sm font-semibold text-white">

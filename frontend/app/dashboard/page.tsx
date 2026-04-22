@@ -13,6 +13,7 @@ function toArrayResponse<T>(payload: T[] | Paginated<T>) {
 
 export default function DashboardPage() {
   const queryClient = useQueryClient();
+  const [addressError, setAddressError] = useState("");
   const [addressForm, setAddressForm] = useState({
     label: "Home",
     line1: "",
@@ -55,6 +56,7 @@ export default function DashboardPage() {
       return unwrapApi<Address>(response.data);
     },
     onSuccess: () => {
+      setAddressError("");
       queryClient.invalidateQueries({ queryKey: ["addresses"] });
       setAddressForm({
         label: "Home",
@@ -67,10 +69,14 @@ export default function DashboardPage() {
         is_default: false,
       });
     },
+    onError: () => {
+      setAddressError("Failed to save address. Please verify the fields and try again.");
+    },
   });
 
   const onAddressSubmit = (event: FormEvent) => {
     event.preventDefault();
+    setAddressError("");
     addressCreateMutation.mutate();
   };
 
@@ -97,9 +103,10 @@ export default function DashboardPage() {
                 <input type="checkbox" checked={addressForm.is_default} onChange={(e) => setAddressForm((p) => ({ ...p, is_default: e.target.checked }))} />
                 Set as default
               </label>
-              <button type="submit" className="rounded-lg bg-coral px-3 py-2 font-bold text-white">
+              <button type="submit" className="rounded-lg bg-coral px-3 py-2 font-bold text-white disabled:opacity-60" disabled={addressCreateMutation.isPending}>
                 Save Address
               </button>
+              {addressError && <p className="text-sm font-semibold text-red-600">{addressError}</p>}
             </form>
             <div className="mt-4 space-y-2">
               {addressQuery.data?.map((address) => (

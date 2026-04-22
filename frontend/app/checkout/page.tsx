@@ -15,6 +15,7 @@ function toArrayResponse<T>(payload: T[] | Paginated<T>) {
 export default function CheckoutPage() {
   const router = useRouter();
   const [addressId, setAddressId] = useState("");
+  const [error, setError] = useState("");
 
   const cartQuery = useQuery({
     queryKey: ["cart"],
@@ -40,12 +41,17 @@ export default function CheckoutPage() {
       return unwrapApi(response.data);
     },
     onSuccess: () => {
+      setError("");
       router.push("/dashboard");
+    },
+    onError: () => {
+      setError("Unable to place order. Please review your cart and try again.");
     },
   });
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
+    setError("");
     checkoutMutation.mutate();
   };
 
@@ -80,6 +86,7 @@ export default function CheckoutPage() {
           <button type="submit" className="rounded-xl bg-coral px-5 py-3 font-bold text-white" disabled={checkoutMutation.isPending}>
             {checkoutMutation.isPending ? "Placing order..." : "Place Order"}
           </button>
+          {error && <p className="text-sm font-semibold text-red-600">{error}</p>}
         </form>
       </section>
     </ProtectedRoute>

@@ -1,3 +1,4 @@
+from django.db import connection
 from django_filters import rest_framework as filters
 from rest_framework import generics, permissions
 
@@ -17,7 +18,9 @@ class ProductFilter(filters.FilterSet):
         fields = ["category", "min_price", "max_price", "brand", "compatibility_tag"]
 
     def filter_compatibility_tag(self, queryset, name, value):
-        return queryset.filter(compatibility_tags__contains=[value])
+        if connection.vendor == "postgresql":
+            return queryset.filter(compatibility_tags__contains=[value])
+        return queryset.filter(compatibility_tags__icontains=value)
 
 
 class CategoryListAPIView(generics.ListAPIView):
@@ -32,7 +35,7 @@ class ProductListAPIView(generics.ListAPIView):
     serializer_class = ProductSerializer
     permission_classes = [permissions.AllowAny]
     filterset_class = ProductFilter
-    search_fields = ["name", "description", "brand", "compatibility_tags"]
+    search_fields = ["name", "description", "brand"]
     ordering_fields = ["price", "created_at", "stock"]
 
 
