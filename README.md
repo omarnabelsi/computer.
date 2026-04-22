@@ -326,3 +326,21 @@ Header: `Authorization: Bearer <access_token>`
 - Configure static/media storage (S3 or CDN) for cloud deployments
 - Add HTTPS, secure cookies, strict CORS, and rotated secrets in real environments
 - Consider Celery for async tasks (emails, order events, inventory sync)
+
+
+admin 
+: admin@circuitcartel.local
+Password: Admin#2026Store!
+
+
+.env
+:DEBUG=True
+SECRET_KEY=change-me
+ALLOWED_HOSTS=localhost,127.0.0.1
+POSTGRES_DB=parts_store
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=postgres
+POSTGRES_HOST=db
+POSTGRES_PORT=5432
+CORS_ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
+USE_SQLITE=True
